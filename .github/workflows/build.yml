@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - update-v2
   workflow_dispatch:
 
 permissions:
@@ -17,16 +18,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract project
-        run: |
-          mkdir -p src
-          unzip -q GadgetsApp.zip -d src
-
       - name: Find Android project
         id: project
         run: |
-          PROJECT_DIR=$(find "$GITHUB_WORKSPACE/src" \
-            -type f \( -name settings.gradle -o -name settings.gradle.kts \) \
+          PROJECT_DIR=$(find "$GITHUB_WORKSPACE" -maxdepth 3 \
+            \( -name settings.gradle -o -name settings.gradle.kts \) \
             -printf '%h\n' | head -n 1)
 
           if [ -z "$PROJECT_DIR" ]; then
