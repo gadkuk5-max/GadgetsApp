@@ -48,11 +48,11 @@ jobs:
           if [ -n "$ZIP_PATH" ]; then
             unzip -oq "$ZIP_PATH" -d "$WORK_SRC"
           else
-            cp -R "$GITHUB_WORKSPACE/." "$WORK_SRC/"
+            tar -C "$GITHUB_WORKSPACE" --exclude='.git' --exclude='.github' -cf - . | tar -C "$WORK_SRC" -xf -
           fi
 
           PROJECT_DIR=$(find "$WORK_SRC" -type f \( -name 'settings.gradle' -o -name 'settings.gradle.kts' \) \
-            ! -path '*/build/*' ! -path '*/.gradle/*' \
+            ! -path '*/build/*' ! -path '*/.gradle/*' ! -path '*/__MACOSX/*' \
             -printf '%d\t%h\n' | sort -n | head -n 1 | cut -f2- || true)
 
           if [ -z "$PROJECT_DIR" ]; then
@@ -75,7 +75,6 @@ jobs:
             ${{ steps.project.outputs.dir }}/gradle/wrapper/gradle-wrapper.properties
 
       - name: Setup Gradle
-        uses: actions/setup-gradle@v4 2>/dev/null || true
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
