@@ -80,13 +80,24 @@ jobs:
         id: build
         working-directory: ${{ steps.project.outputs.dir }}
         run: |
-          set -euo pipefail
+          set -o pipefail
+          LOG_FILE="$RUNNER_TEMP/gradle-build.log"
 
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
-            ./gradlew :app:assembleDebug --no-daemon --stacktrace
+            ./gradlew :app:assembleDebug --no-daemon --console=plain 2>&1 | tee "$LOG_FILE"
+            STATUS=${PIPESTATUS[0]}
           else
-            gradle :app:assembleDebug --no-daemon --stacktrace
+            gradle :app:assembleDebug --no-daemon --console=plain 2>&1 | tee "$LOG_FILE"
+            STATUS=${PIPESTATUS[0]}
+          fi
+
+          if [ "$STATUS" -ne 0 ]; then
+            echo "=== FIRST FAILURE BLOCK ==="
+            awk '/FAILURE: Build failed with an exception\./{flag=1} flag{print; if (/^\* Get more help at/) exit}' "$LOG_FILE" || true
+            echo "=== ERRORS (UP TO 120 LINES) ==="
+            grep -E "e: .*\.kt:|AAPT:|error:|> Task .* FAILED|Caused by:" "$LOG_FILE" | tail -n 120 || true
+            exit "$STATUS"
           fi
 
           APK_DIR="$PWD/app/build/outputs/apk/debug"
